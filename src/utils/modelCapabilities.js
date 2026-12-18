@@ -7,14 +7,16 @@
 const VISION_PATTERNS = [
   /gpt-4o/i,
   /gpt-4\.\d/i,
-  /gpt-5/i,
+  /gpt-[5-9]/i,
   /\bo[34]\b/i,
   /claude/i, // Claude 3+ 全系支持视觉
   /gemini/i,
+  /deepseek-v4/i,
   /qwen[^\s]*-?vl/i,
   /qvq/i,
   /glm-4v/i,
   /glm-4\.\d v?/i,
+  /glm-[5-9]/i,
   /vision/i,
   /pixtral/i,
   /llava/i,

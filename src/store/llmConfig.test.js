@@ -43,9 +43,9 @@ describe('resolveProviderName：演示模式只是兜底，不是一种可选模
           name: 'DeepSeek',
           apiUrl: 'https://api.deepseek.com/v1',
           apiKey: '',
-          models: ['deepseek-chat'],
-          enabledModels: ['deepseek-chat'],
-          model: 'deepseek-chat',
+          models: ['deepseek-v4-flash'],
+          enabledModels: ['deepseek-v4-flash'],
+          model: 'deepseek-v4-flash',
         },
       ],
       'deepseek'
@@ -75,5 +75,47 @@ describe('resolveProviderName：演示模式只是兜底，不是一种可选模
     localStorage.setItem('llm_provider', 'backend');
     const { resolveProviderName } = await loadModule();
     expect(resolveProviderName()).toBe('backend');
+  });
+
+  it('getConfig 为旧版存储密钥生成脱敏尾号且不泄露完整密钥', async () => {
+    putProfiles([
+      {
+        id: 'openai',
+        name: 'OpenAI',
+        apiUrl: 'https://api.openai.com/v1',
+        apiKey: 'b64:' + btoa('sk-secret-12345678'),
+        models: ['gpt-6.2-sol'],
+        enabledModels: ['gpt-6.2-sol'],
+        model: 'gpt-6.2-sol',
+      },
+    ]);
+    const { getConfig } = await loadModule();
+    const profile = getConfig().profiles[0];
+    expect(profile.hasApiKey).toBe(true);
+    expect(profile.apiKeyMask).toBe('••••5678');
+    expect(profile.apiKeyMask).not.toContain('sk-secret');
+  });
+
+  it('setCurrentSelection 切换模型时不破坏尚未解密的 enc 密钥密文', async () => {
+    putProfiles(
+      [
+        {
+          id: 'openai',
+          name: 'OpenAI',
+          apiUrl: 'https://api.openai.com/v1',
+          apiKey: 'enc:iv123:cipher456',
+          models: ['gpt-6.2-sol', 'gpt-6-luna'],
+          enabledModels: ['gpt-6.2-sol', 'gpt-6-luna'],
+          model: 'gpt-6.2-sol',
+        },
+      ],
+      'openai'
+    );
+    const { setCurrentSelection, getConfig } = await loadModule();
+    setCurrentSelection('openai', 'gpt-6-luna');
+    const stored = JSON.parse(localStorage.getItem('llm_profiles:anon'));
+    expect(stored[0].apiKey).toBe('enc:iv123:cipher456');
+    expect(stored[0].model).toBe('gpt-6-luna');
+    expect(getConfig().currentModel).toBe('gpt-6-luna');
   });
 });
